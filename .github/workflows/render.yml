@@ -15,9 +15,18 @@ jobs:
       VIDEO: 05_extra_stair
     steps:
       - uses: actions/checkout@v4
+      - name: Unzip the project if it was uploaded as a zip
+        run: |
+          if [ -z "$(find . -name package.json -not -path '*/node_modules/*' | head -1)" ]; then
+            Z=$(find . -iname '*.zip' | head -1)
+            echo "No package.json yet. Zip found: $Z"
+            [ -n "$Z" ] && unzip -q -o "$Z" -d project_unzipped
+          fi
       - name: Find the project folder
         run: |
-          P=$(dirname "$(find . -name package.json -not -path '*/node_modules/*' | head -1)")
+          F=$(find . -name package.json -not -path '*/node_modules/*' | head -1)
+          [ -n "$F" ] || { echo "ERROR: no package.json and no zip in the repo. Upload extra_stair.zip (or its unzipped files) to the repo root."; ls -la; exit 1; }
+          P=$(dirname "$F")
           echo "Project folder: $P"; ls "$P" | head -20
           echo "PROJ=$P" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
